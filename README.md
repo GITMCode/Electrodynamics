@@ -10,6 +10,7 @@ Available auroral models:
 
 Available electric potential models:
 - Weimer: Requires IMF and solar wind.
+- Weimer26: Weimer05 extended past the edge of its data for extreme driving. Requires IMF and solar wind, ideally as trailing means, and optionally the mean |B|^2.
 - Heppner-Maynard: Requires IMF and Kp.
 
 Available file formats:
