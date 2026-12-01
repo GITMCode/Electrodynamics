@@ -22,6 +22,9 @@ integer function efield_interpret_name(efieldString)
   if (trim(efieldLower) == "weimer05") &
     efield_interpret_name = iWeimer05_
 
+  if (trim(efieldLower) == "weimer26") &
+    efield_interpret_name = iWeimer26_
+
   if (trim(efieldLower) == "millstone") &
     efield_interpret_name = iMillstone_
 

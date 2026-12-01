@@ -5,6 +5,7 @@ MODULE ModIE
   use ModTimeAmie
   use ModW05_read_data
   use w05sc, only: setmodel, epotval
+  use ModWeimer26
   use EIE_ModWeimer, only: get_tilt
   use ModFtaModel
   use ModIHP
@@ -23,6 +24,7 @@ MODULE ModIE
   integer, parameter, public :: iMillstone_ = 2
   integer, parameter, public :: iHepMay_ = 3
   integer, parameter, public :: iAmiePot_ = 4
+  integer, parameter, public :: iWeimer26_ = 5
 
   ! Auroral Types:
   integer, parameter, public :: iFTA_ = 1
@@ -118,6 +120,19 @@ MODULE ModIE
     real :: weimerTilt = 0.0
 
     ! ----------------------------------------------------------------
+    ! Weimer26
+    ! needImfB2 is the mean of |B|^2 = Bx^2+By^2+Bz^2 over the same window
+    ! as the other inputs; if it is never set, By^2+Bz^2 is used.
+    ! ----------------------------------------------------------------
+    real :: needImfB2 = rBadValue
+    real :: weimer26EdgeB = 34.0   ! nT, max of |B|
+    real :: weimer26EdgeV = 750.0  ! km/s
+    integer :: iWeimer26Amp = iW26AmpHillSiscoe_
+    ! One-time warnings:
+    logical :: w26IsWarnedB2 = .false.
+    logical :: w26IsWarnedClamp = .false.
+
+    ! ----------------------------------------------------------------
     ! To make the indices reading/retrieving a bit more more modular
     ! ----------------------------------------------------------------
 
@@ -160,6 +175,7 @@ MODULE ModIE
     procedure :: imfBy => set_by
     procedure :: swV => set_swv
     procedure :: swN => set_swn
+    procedure :: imfB2 => set_b2
     procedure :: hp => set_hp
     procedure :: hpN => set_hpn
     procedure :: hpS => set_hps
@@ -191,6 +207,8 @@ MODULE ModIE
     procedure :: get_electron_wave_aurora => run_aurora_model_electron_wave
     procedure :: get_ion_diffuse_aurora => run_aurora_model_ion_diffuse
     procedure :: weimer05 => run_weimer05_model
+    procedure :: weimer26 => run_weimer26_model
+    procedure :: weimer26_settings => set_weimer26_settings
     procedure :: hepmay => run_heppner_maynard_model
     procedure :: fta => run_fta_model
     procedure :: hpi_pem => run_hpi_pem_model
@@ -230,10 +248,16 @@ contains
 
     ! --------------
     ! --- Weimer ---
-    if (this%iEfield_ == iWeimer05_) then
+    if (this%iEfield_ == iWeimer05_ .or. this%iEfield_ == iWeimer26_) then
       call read_all_files(this%modelDir)
       this%doReadMHD = .true.
       if (this%iDebugLevel >= 0) write(*, *) " => Weimer Initialized"
+      if (this%iEfield_ == iWeimer26_ .and. this%iDebugLevel >= 0) then
+        write(*, *) " => Weimer26: edge B_t, V : ", this%weimer26EdgeB, this%weimer26EdgeV
+        write(*, *) " => Weimer26: amplitude law (0 none, 1 Hill-Siscoe, 2 Ridley) : ", &
+          this%iWeimer26Amp
+        write(*, *) " => Weimer26: boundary clamp (deg) : ", w26_bndy_max()
+      endif
     endif
 
     ! -------------------------
@@ -337,7 +361,7 @@ contains
 
     ! Now, do some updating of different model parameters if needed:
 
-    if (this%iEfield_ == iWeimer05_) then
+    if (this%iEfield_ == iWeimer05_ .or. this%iEfield_ == iWeimer26_) then
       call time_real_to_int(ut, itime)
       iYear = itime(1)
       iMonth = itime(2)
