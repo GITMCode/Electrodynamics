@@ -253,10 +253,10 @@ contains
       this%doReadMHD = .true.
       if (this%iDebugLevel >= 0) write(*, *) " => Weimer Initialized"
       if (this%iEfield_ == iWeimer26_ .and. this%iDebugLevel >= 0) then
-        write(*, *) " => Weimer26: edge B_t, V : ", this%weimer26EdgeB, this%weimer26EdgeV
-        write(*, *) " => Weimer26: amplitude law (0 none, 1 Hill-Siscoe, 2 Ridley) : ", &
+        write(*, *) " ==> Weimer26: edge B_t, V : ", this%weimer26EdgeB, this%weimer26EdgeV
+        write(*, *) " ==> Weimer26: amplitude law (0 none, 1 Hill-Siscoe, 2 Ridley) : ", &
           this%iWeimer26Amp
-        write(*, *) " => Weimer26: boundary clamp (deg) : ", w26_bndy_max()
+        write(*, *) " ==> Weimer26: boundary clamp (deg) : ", w26_bndy_max()
       endif
     endif
 
