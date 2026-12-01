@@ -25,6 +25,7 @@ OBJECTS = \
 	ModTimeAmie.o\
 	ModWeimer.o\
 	ModWeimer05.o\
+	ModWeimer26.o\
 	hmr89.o\
 	ModFtaModel.o\
 	ModIHP.o\
