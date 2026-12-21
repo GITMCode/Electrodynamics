@@ -490,7 +490,8 @@ def make_potential(mlts, lats, by, bz, ae, ocflbBase, substorm, move):
     amp_bz = -7.5
     amp_by = -5.0
     amp_ae = -30.0 * ae / 500.0 
-    by_sharpen = (25.0 - np.abs(by)) / 25.0
+    #by_sharpen = (25.0 - np.abs(by)) / 25.0
+    by_sharpen = 1.0
     tau_potential_base = 7.0 * np.sqrt(by_sharpen)
 
     mltsR = mlts * np.pi / 12.0
@@ -526,13 +527,18 @@ def make_potential(mlts, lats, by, bz, ae, ocflbBase, substorm, move):
 
     shifted = t2d - 23.0 * np.pi / 12.0
     potential_harang = 2.0 * amp_bz * ((np.cos(shifted)+1.0)/2.0)**3.0
+
+    shifted1d = mltsR - 1.0 * np.pi / 12
+    offset = ((np.cos(shifted1d)+1.0)/2.0)**3.0
+    print(np.shape(offset))
     
     tau = np.zeros(nLats)
     for i, ocflb in enumerate(ocflbBase):
         tau[:] = tau_potential_base
         # equatorward of the OCFLB, fall off faster
         dist = lats - ocflb
-        tau[dist < 0.0] = tau_potential_base / 1.5
+        tau[dist < 0.0] = tau_potential_base / 3.0
+        #tau[dist < 0.0] = tau_potential_base / 4.0
         fac = np.exp(-abs(dist/tau))
 
         potential_visc[:,i] = potential_visc[:,i] * fac
@@ -543,12 +549,14 @@ def make_potential(mlts, lats, by, bz, ae, ocflbBase, substorm, move):
             fac = fac * by_sharpen
         potential_bz[:,i] = potential_bz[:,i] * fac
 
-        fac = np.exp(-2.0 * (dist + tau_potential_base*0.75)**2 / (tau*1.25)**2)
+        harang_dist = dist + 0.5 * tau_potential_base * offset[i]
+        tau[:] = tau_potential_base
+        tau[harang_dist < 0.0] = tau_potential_base / 3.0
+        fac = np.exp(-2.0 * (harang_dist / (tau*1.25))**2)
         potential_harang[:,i] = potential_harang[:,i] * fac
         
 
     potential_ss = ssvalue * amp_ae
-    
     potential = (potential_by + \
                  potential_bz + \
                  potential_ss + \
