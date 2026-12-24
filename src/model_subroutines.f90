@@ -210,8 +210,8 @@
 
   ! ------------------------------------------------------------
   ! Weimer26 settings: the edge of W05's data (B_t as a vector, in nT, and
-  ! V, in km/s; both > 0) and the amplitude law past it ("hillsiscoe"
-  ! [default], "ridley", or "none").
+  ! V, in km/s; both > 0) and the amplitude law past it ("ridley"
+  ! [default], "hillsiscoe", or "none").
   subroutine set_weimer26_settings(this, edgeB, edgeV, ampLaw)
     class(ieModel) :: this
     real, intent(in) :: edgeB, edgeV

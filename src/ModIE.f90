@@ -127,7 +127,7 @@ MODULE ModIE
     real :: needImfB2 = rBadValue
     real :: weimer26EdgeB = 34.0   ! nT, max of |B|
     real :: weimer26EdgeV = 750.0  ! km/s
-    integer :: iWeimer26Amp = iW26AmpHillSiscoe_
+    integer :: iWeimer26Amp = iW26AmpRidley_
     ! One-time warnings:
     logical :: w26IsWarnedB2 = .false.
     logical :: w26IsWarnedClamp = .false.
