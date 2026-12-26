@@ -156,7 +156,7 @@
 
     if (ie%iEfield_ == iWeimer05_) call ie%weimer05(potential)
 
-    if (ie%iEfield_ == iWeimer26_) call ie%weimer26(potential)
+    if (ie%iEfield_ == iWeimer05x_) call ie%weimer05x(potential)
 
     if (ie%iEfield_ == iHepMay_) call ie%hepmay(potential)
 
@@ -209,45 +209,45 @@
   end subroutine run_weimer05_model
 
   ! ------------------------------------------------------------
-  ! Weimer26 settings: the edge of W05's data (B_t as a vector, in nT, and
+  ! Weimer05x settings: the edge of W05's data (B_t as a vector, in nT, and
   ! V, in km/s; both > 0) and the amplitude law past it ("ridley"
   ! [default], "hillsiscoe", or "none").
-  subroutine set_weimer26_settings(this, edgeB, edgeV, ampLaw)
+  subroutine set_weimer05x_settings(this, edgeB, edgeV, ampLaw)
     class(ieModel) :: this
     real, intent(in) :: edgeB, edgeV
     character(len=*), intent(in) :: ampLaw
     character(len=len(ampLaw)) :: ampLower
 
     if (edgeB <= 0.0 .or. edgeV <= 0.0) then
-      call set_error("Weimer26 edge B and V must both be positive!")
+      call set_error("Weimer05x edge B and V must both be positive!")
       return
     endif
-    this%weimer26EdgeB = edgeB
-    this%weimer26EdgeV = edgeV
+    this%weimer05xEdgeB = edgeB
+    this%weimer05xEdgeV = edgeV
 
     ampLower = ampLaw
     call lower_case(ampLower)
     select case (trim(ampLower))
     case ("hillsiscoe", "hs")
-      this%iWeimer26Amp = iW26AmpHillSiscoe_
+      this%iWeimer05xAmp = iW05xAmpHillSiscoe_
     case ("ridley", "ridley05")
-      this%iWeimer26Amp = iW26AmpRidley_
+      this%iWeimer05xAmp = iW05xAmpRidley_
     case ("none")
-      this%iWeimer26Amp = iW26AmpNone_
+      this%iWeimer05xAmp = iW05xAmpNone_
     case default
-      call set_error("Weimer26 amplitude law not understood! Received:")
+      call set_error("Weimer05x amplitude law not understood! Received:")
       call set_error(ampLower)
     end select
 
     if (this%iDebugLevel > 0) &
-      write(*, *) "=> Weimer26 edge B, V, amplitude law : ", &
-      edgeB, edgeV, this%iWeimer26Amp
-  end subroutine set_weimer26_settings
+      write(*, *) "=> Weimer05x edge B, V, amplitude law : ", &
+      edgeB, edgeV, this%iWeimer05xAmp
+  end subroutine set_weimer05x_settings
 
   ! ------------------------------------------------------------
-  ! run Weimer26: W05 at the edge inputs, on the Weimer26 boundary,
-  ! scaled by the amplitude ratio (the law is in ModWeimer26).
-  subroutine run_weimer26_model(ie, potential)
+  ! run Weimer05x: W05 at the edge inputs, on the Weimer05x boundary,
+  ! scaled by the amplitude ratio (the law is in ModWeimer05x).
+  subroutine run_weimer05x_model(ie, potential)
     class(ieModel) :: ie
     real, dimension(ie%neednMlts, &
                     ie%neednLats), intent(inout) :: potential
@@ -258,33 +258,33 @@
 
     if (ie%needImfB2 == rBadValue) then
       b2 = ie%needImfBy**2 + ie%needImfBz**2
-      if (.not. ie%w26IsWarnedB2 .and. ie%iDebugLevel >= 0) &
-        write(*, *) "=> Weimer26: |B|^2 not set, using By^2+Bz^2 for the magnetic pressure."
-      ie%w26IsWarnedB2 = .true.
+      if (.not. ie%w05xIsWarnedB2 .and. ie%iDebugLevel >= 0) &
+        write(*, *) "=> Weimer05x: |B|^2 not set, using By^2+Bz^2 for the magnetic pressure."
+      ie%w05xIsWarnedB2 = .true.
     else
       b2 = ie%needImfB2
     endif
 
-    call w26_solve(ie%needImfBy, ie%needImfBz, ie%needSwV, ie%needSwN, b2, &
-                   ie%weimer26EdgeB, ie%weimer26EdgeV, ie%iWeimer26Amp, &
+    call w05x_solve(ie%needImfBy, ie%needImfBz, ie%needSwV, ie%needSwN, b2, &
+                   ie%weimer05xEdgeB, ie%weimer05xEdgeV, ie%iWeimer05xAmp, &
                    byE, bzE, vE, nE, bndy, ratio, isClamped, iError)
     if (iError /= 0) then
-      call set_error("Weimer26: solar wind density or |B|^2 is negative!")
+      call set_error("Weimer05x: solar wind density or |B|^2 is negative!")
       return
     endif
 
-    if (isClamped .and. .not. ie%w26IsWarnedClamp .and. ie%iDebugLevel >= 0) &
-      write(*, *) "=> Weimer26: boundary clamped at ", bndy, " deg (reported once)."
-    if (isClamped) ie%w26IsWarnedClamp = .true.
+    if (isClamped .and. .not. ie%w05xIsWarnedClamp .and. ie%iDebugLevel >= 0) &
+      write(*, *) "=> Weimer05x: boundary clamped at ", bndy, " deg (reported once)."
+    if (isClamped) ie%w05xIsWarnedClamp = .true.
 
     ! setmodel is called on the first point and on every change of
-    ! hemisphere; w26_setmodel puts the Weimer26 boundary in after each.
+    ! hemisphere; w05x_setmodel puts the Weimer05x boundary in after each.
     lastHem = 0.0
     do iLat = 1, ie%neednLats
       do iMLT = 1, ie%neednMLTs
         hem = sign(1.0, ie%needLats(iMlt, iLat))
         if (hem /= lastHem) then
-          call w26_setmodel(hem*byE, bzE, hem*ie%weimerTilt, vE, nE, bndy)
+          call w05x_setmodel(hem*byE, bzE, hem*ie%weimerTilt, vE, nE, bndy)
           lastHem = hem
         endif
         call epotval( &
@@ -297,7 +297,7 @@
       enddo
     enddo
 
-  end subroutine run_weimer26_model
+  end subroutine run_weimer05x_model
 
   ! ------------------------------------------------------------
   ! run Heppner Maynard model

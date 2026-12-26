@@ -5,7 +5,7 @@
 subroutine run_check_indices(this)
   class(ieModel) :: this
 
-  if (this%iEfield_ == iWeimer05_ .or. this%iEfield_ == iWeimer26_) then
+  if (this%iEfield_ == iWeimer05_ .or. this%iEfield_ == iWeimer05x_) then
     if (this%needImfBz == rBadValue) &
       call set_error("IMF Bz not set!")
     if (this%needImfBy == rBadValue) &
@@ -106,7 +106,7 @@ subroutine set_swn(this, value)
 end subroutine set_swn
 
 ! ------------------------------------------------------------
-! set the mean of |B|^2 = Bx^2+By^2+Bz^2 (nT^2), for Weimer26's
+! set the mean of |B|^2 = Bx^2+By^2+Bz^2 (nT^2), for Weimer05x's
 ! magnetic pressure. Optional: By^2+Bz^2 is used if it is never set.
 subroutine set_b2(this, value)
   class(ieModel), intent(inout) :: this
