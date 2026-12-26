@@ -266,8 +266,8 @@
     endif
 
     call w05x_solve(ie%needImfBy, ie%needImfBz, ie%needSwV, ie%needSwN, b2, &
-                   ie%weimer05xEdgeB, ie%weimer05xEdgeV, ie%iWeimer05xAmp, &
-                   byE, bzE, vE, nE, bndy, ratio, isClamped, iError)
+                    ie%weimer05xEdgeB, ie%weimer05xEdgeV, ie%iWeimer05xAmp, &
+                    byE, bzE, vE, nE, bndy, ratio, isClamped, iError)
     if (iError /= 0) then
       call set_error("Weimer05x: solar wind density or |B|^2 is negative!")
       return

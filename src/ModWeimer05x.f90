@@ -67,7 +67,7 @@ contains
   ! iError: 0 ok; 1 n or b2 < 0. The inputs are assumed finite: GITM's IMF
   ! reader drops rows that are not.
   subroutine w05x_solve(by, bz, v, n, b2, bEdge, vEdge, iAmp, &
-                       byE, bzE, vE, nE, bndy, ratio, isClamped, iError)
+                        byE, bzE, vE, nE, bndy, ratio, isClamped, iError)
     use w05sc, only: setmodel, bndyfitr
     use ModW05_read_data, only: bndya
 
