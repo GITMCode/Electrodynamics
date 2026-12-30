@@ -156,6 +156,8 @@
 
     if (ie%iEfield_ == iWeimer05_) call ie%weimer05(potential)
 
+    if (ie%iEfield_ == iWeimer05x_) call ie%weimer05x(potential)
+
     if (ie%iEfield_ == iHepMay_) call ie%hepmay(potential)
 
     if (ie%iEfield_ == iAmiePot_) call get_amie_potential(potential)
@@ -205,6 +207,97 @@
     return
 
   end subroutine run_weimer05_model
+
+  ! ------------------------------------------------------------
+  ! Weimer05x settings: the edge of W05's data (B_t as a vector, in nT, and
+  ! V, in km/s; both > 0) and the amplitude law past it ("ridley"
+  ! [default], "hillsiscoe", or "none").
+  subroutine set_weimer05x_settings(this, edgeB, edgeV, ampLaw)
+    class(ieModel) :: this
+    real, intent(in) :: edgeB, edgeV
+    character(len=*), intent(in) :: ampLaw
+    character(len=len(ampLaw)) :: ampLower
+
+    if (edgeB <= 0.0 .or. edgeV <= 0.0) then
+      call set_error("Weimer05x edge B and V must both be positive!")
+      return
+    endif
+    this%weimer05xEdgeB = edgeB
+    this%weimer05xEdgeV = edgeV
+
+    ampLower = ampLaw
+    call lower_case(ampLower)
+    select case (trim(ampLower))
+    case ("hillsiscoe", "hs")
+      this%iWeimer05xAmp = iW05xAmpHillSiscoe_
+    case ("ridley", "ridley05")
+      this%iWeimer05xAmp = iW05xAmpRidley_
+    case ("none")
+      this%iWeimer05xAmp = iW05xAmpNone_
+    case default
+      call set_error("Weimer05x amplitude law not understood! Received:")
+      call set_error(ampLower)
+    end select
+
+    if (this%iDebugLevel > 0) &
+      write(*, *) "=> Weimer05x edge B, V, amplitude law : ", &
+      edgeB, edgeV, this%iWeimer05xAmp
+  end subroutine set_weimer05x_settings
+
+  ! ------------------------------------------------------------
+  ! run Weimer05x: W05 at the edge inputs, on the Weimer05x boundary,
+  ! scaled by the amplitude ratio (the law is in ModWeimer05x).
+  subroutine run_weimer05x_model(ie, potential)
+    class(ieModel) :: ie
+    real, dimension(ie%neednMlts, &
+                    ie%neednLats), intent(inout) :: potential
+    real :: b2, byE, bzE, vE, nE, bndy, ratio
+    real :: potVal, hem, lastHem
+    logical :: isClamped
+    integer :: iMLT, iLat, iError
+
+    if (ie%needImfB2 == rBadValue) then
+      b2 = ie%needImfBy**2 + ie%needImfBz**2
+      if (.not. ie%w05xIsWarnedB2 .and. ie%iDebugLevel >= 0) &
+        write(*, *) "=> Weimer05x: |B|^2 not set, using By^2+Bz^2 for the magnetic pressure."
+      ie%w05xIsWarnedB2 = .true.
+    else
+      b2 = ie%needImfB2
+    endif
+
+    call w05x_solve(ie%needImfBy, ie%needImfBz, ie%needSwV, ie%needSwN, b2, &
+                    ie%weimer05xEdgeB, ie%weimer05xEdgeV, ie%iWeimer05xAmp, &
+                    byE, bzE, vE, nE, bndy, ratio, isClamped, iError)
+    if (iError /= 0) then
+      call set_error("Weimer05x: solar wind density or |B|^2 is negative!")
+      return
+    endif
+
+    if (isClamped .and. .not. ie%w05xIsWarnedClamp .and. ie%iDebugLevel >= 0) &
+      write(*, *) "=> Weimer05x: boundary clamped at ", bndy, " deg (reported once)."
+    if (isClamped) ie%w05xIsWarnedClamp = .true.
+
+    ! setmodel is called on the first point and on every change of
+    ! hemisphere; w05x_setmodel puts the Weimer05x boundary in after each.
+    lastHem = 0.0
+    do iLat = 1, ie%neednLats
+      do iMLT = 1, ie%neednMLTs
+        hem = sign(1.0, ie%needLats(iMlt, iLat))
+        if (hem /= lastHem) then
+          call w05x_setmodel(hem*byE, bzE, hem*ie%weimerTilt, vE, nE, bndy)
+          lastHem = hem
+        endif
+        call epotval( &
+          abs(ie%needLats(iMlt, iLat)), &
+          ie%needMlts(iMlt, iLat), &
+          0.0, &
+          potVal)
+        ! Convert to V and apply the amplitude ratio:
+        potential(iMlt, iLat) = potVal*1000.0*ratio
+      enddo
+    enddo
+
+  end subroutine run_weimer05x_model
 
   ! ------------------------------------------------------------
   ! run Heppner Maynard model

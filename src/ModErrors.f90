@@ -24,7 +24,10 @@ contains
 
   subroutine report_errors()
     integer :: iError
-    if (nErrors == 0) write(*, *) "No errors to report!"
+    if (nErrors == 0) then
+      write(*, *) "No errors to report!"
+      return
+    endif
     do iError = 1, nErrors
       write(*, *) "--> Error : ", trim(cErrorCodes(iError))
     enddo
@@ -35,14 +38,14 @@ contains
     character(len=*), intent(in) :: cWarning
     nWarnings = nWarnings + 1
     cWarningCodes(nWarnings) = cWarning
-    write(*, *) " -> Warning: ", trim(cWarningCodes(nWarnings))
+    write(*, *) " -> Warning:  ", trim(cWarningCodes(nWarnings))
   end subroutine raise_warning
 
   subroutine report_warnings()
     integer :: iWarning
-    if (nWarnings == 0) write(*, *) "No errors to report!"
+    if (nWarnings == 0) return
     do iWarning = 1, nWarnings
-      write(*, *) "--> Error : ", trim(cWarningCodes(iWarning))
+      write(*, *) "--> Warning:  ", trim(cWarningCodes(iWarning))
     enddo
   end subroutine report_warnings
 
